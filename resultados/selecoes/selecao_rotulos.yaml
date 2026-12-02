@@ -1,0 +1,16 @@
+# Gravado pelo motor. Não editar à mão.
+encoder: bertimbau
+variante: base
+rotulos_ausentes: negativo
+regra:
+  metrica: auprc
+  regua: negativo
+valores_validacao:
+  mascara:
+    media: 0.4123
+    dp: 0.0142
+  negativo:
+    media: 0.5605
+    dp: 0.041
+gravado_em: '2026-11-14T18:20:40'
+commit: aab6d9a

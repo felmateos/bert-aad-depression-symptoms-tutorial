@@ -1,0 +1,18 @@
+# Etapa 90: reprodução do Ryu e Lee nos reviews, antes de aplicar o AAD aos sintomas.
+# Mesmo código da C2, com saída softmax binária como no artigo.
+
+encoder: bert-base-uncased
+sementes: [0, 1, 2]                           # do treino (pré-treino e AAD); a divisão usa semente fixa
+# Como o código público (main.py/param.py): o artigo não detalha o pré-treino.
+pretreino: {lr: 5.0e-5, epocas: 3, batch: 64, max_tokens: 128, dropout: 0.1}   # Adam sem agenda
+divisao: {teste: 0.2, semente: 42}            # 80/20 estratificado nos dois domínios; AAD nos 80% do alvo, acurácia no alvo inteiro
+# O AAD em si usa config/aad.yaml (o mesmo da C2), com KD softmax binária.
+pares:                                        # alvos tirados da tabela de BERT do artigo
+  - {origem: kitchen, alvo: airline, so_origem: 80.4, aad: 85.9, dp: 0.5}
+  - {origem: dvd, alvo: books, so_origem: 85.0, aad: 87.0, dp: 0.2}
+  - {origem: books, alvo: dvd, so_origem: 86.6, aad: 86.5, controle_negativo: true}
+criterios:
+  so_origem_tolerancia: 1.5                   # pontos de acurácia em relação ao artigo
+  ganho_nos_pares_positivos: true
+  sem_colapso_no_controle: true
+plano_b: variante simétrica do código público  # D vê E_t nos dois domínios

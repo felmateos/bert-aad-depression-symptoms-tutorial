@@ -1,0 +1,82 @@
+# Parâmetros comuns a todas as etapas. Imutável durante a condução: mudança
+# depois de fixado entra no Registro de Decisões como desvio.
+
+sintomas:                   # D3: ≥ 35 positivos no treino (≈ 10 esperados no teste); nomes como no corpus
+  - Sadness
+  - Loss_of_Pleasure
+  - Pessimism
+  - Sense_of_failure
+  - Self-dislike
+  - Irritability
+
+# Derivado em notebooks/00_eda_bdisen_treino.ipynb (decisões D1 a D6).
+origem:
+  splits: splits/{split}-with-control.jsonl   # inclui controles (negativos fáceis)
+  positivo: relevancia                        # D1: label = 1; o modelo anota relevância para o sintoma, não presença
+  severidade: nao_usada                       # D1: rótulo fraco do usuário (resposta ao BDI-II), não da sentença
+  rotulos_ausentes: negativo                  # 2026-11-12 (desvio, Registro): sintoma não anotado = negativo, no treino e nas métricas,
+                                              # como no artigo do BDI-Sen; pastas com sufixo -sem_mascara. Antes (D2): mascara
+  min_positivos_esperados_teste: 10           # D3: corte dos sintomas, estimado pela proporção treino/teste
+  deduplicar: true                            # D6: uma cópia por texto, unindo as anotações
+
+alvo:                                         # 2026-11-08 (Registro de Decisões); antes: até 200 tweets aleatórios
+  k: 80                                       # posts por usuário, igual para todos; menor timeline: 83 (teste), 89 (treino)
+  selecao: [gpt, recentes, aleatorios]        # desenho B; gpt = k maiores notas do GPT, empates ao acaso
+  pool_aad: gpt                               # o pool não rotulado do AAD sai da seleção gpt dos usuários de treino
+  pool_aad_relevancia_min: 7                  # C2-rel (2026-11-09): frases bdi pareiam com nota >= 7, de controle com nota < 7
+  semente: 0
+  normalizacao: {mencao: remover, html: decodificar}   # o corpus não tem URLs; hashtags ficam como texto
+  pareamento_comprimento: no_aad              # feito ao sortear o pool, contra o BDI-Sen traduzido
+  split: por_usuario                          # treino = complemento da D7; teste = todos os usuários de teste
+
+eda:                        # D7: amostra do treino só para a EDA, apartada do pipeline (o complemento é o que treina)
+  confianca: 0.95           # Cochran com correção para população finita, p = 0,5
+  erro: 0.05
+  semente: 0
+  # origem: textos únicos do treino, estratificados por tipo (bdi/control)
+  # alvo: usuários do treino do SetembroBR, estratificados por classe (D/controle)
+  relevancia:               # desenho A (2026-11-07): notas do GPT, D contra controle, unidade = usuário
+    n_posts: 90             # subamostra fixa por usuário = menor nº de notas válidas da amostra
+    k: 9                    # ceil(p * n_posts), p = 0,0933 = fração de notas >= 6 nas duas classes juntas
+    k_sensibilidade: [5, 25]
+    limiar: 6               # fração de notas >= 6, sensibilidade
+    repeticoes: 50
+    semente: 0
+    alfa: 0.05
+    bootstrap: 5000
+
+sementes: [0, 1, 2]
+
+anotacao:
+  medida_principal: probabilidade_media       # por usuário e sintoma
+  medida_secundaria: proporcao_acima_limiar   # limiar escolhido na validação da origem
+
+avaliacao:
+  alfa: 0.05
+  bootstrap_reamostras: 2000
+  delta_auc_minimo: 0.01                      # menor efeito de interesse
+  sintomas_minimos_h1: 4                      # de 6, depois de Holm
+  referencia_externa_f1: 0.63                 # BERT do artigo do SetembroBR
+  # 2026-11-10 (Registro de Decisões): protocolo da etapa 06_avaliacao
+  alfa_auc_unilateral: 0.025                  # = IC 95% da ΔAUC > 0 sem correção
+  semente_bootstrap: 0
+  classificador_usuarios:                     # Avaliação B
+    estatisticas: [media, p90, dp, frac]      # por sintoma: 6 x 4 = 24 features
+    particoes: 5                              # validação cruzada estratificada nos usuários de treino
+    grade:
+      penalty: [l1, l2]
+      C: [0.001, 0.01, 0.1, 1, 10, 100]
+      class_weight: [null, balanced]
+    escolha: roc_auc                          # AUC média fora da partição
+    limiar: f1_macro_fora_da_particao
+    semente: 0
+  comparacoes:                                # base -> alvo; anotador = pasta de 05_anotacao sem o _s<semente>
+    # 2026-11-11: C2 e C2-rel na versão fiel-pesos (aad.yaml › versao); as anteriores ficam como histórico.
+    # 2026-11-12: C1 sem máscara de rótulos ausentes (sufixo -sem_mascara) e tudo o que deriva dela;
+    # as comparações com a C1 mascarada ficam como histórico.
+    # Holm: cada hipótese do desenho sozinha; as da condução (H1-rel, H1-aj) numa família só.
+    - {hipotese: H1, categoria: desenho, base: c1_bertimbau-sem_mascara, alvo: c2_bertimbau-sem_mascara-fiel-pesos, sintomas: true}
+    - {hipotese: H1-rel, categoria: conducao, base: c1_bertimbau-sem_mascara, alvo: c2_bertimbau-sem_mascara-fiel-pesos-rel7, sintomas: true}
+    - {hipotese: H1-aj, categoria: conducao, base: c1_bertimbau-sem_mascara, alvo: c2_bertimbau-sem_mascara-ajustada, sintomas: true}
+    - {hipotese: H2a, categoria: desenho, base: c1_bertimbau-sem_mascara, alvo: c1_norberto-sem_mascara, sintomas: false}
+    - {hipotese: H2b, categoria: desenho, base: c1_mmbert-sem_mascara, alvo: c1_norberto-sem_mascara, sintomas: false}

@@ -221,3 +221,18 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Experimento: dados, pesos e estado nunca vão para o remoto
+data/**
+!data/**/
+!data/**/.gitkeep
+models/
+estado/*
+!estado/.gitkeep
+*.csv
+*.parquet
+*.pkl
+*.jsonl
+*.pt
+*.zip
+.DS_Store

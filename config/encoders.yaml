@@ -1,0 +1,47 @@
+# Candidatos da etapa 3 e hiperparâmetros da C1 (só origem).
+# A escolha é feita na validação e gravada em estado/selecao_encoder.yaml
+# antes de qualquer avaliação no teste.
+
+candidatos:
+  bertimbau:
+    hf_id: neuralmind/bert-base-portuguese-cased
+    arquitetura: BERT
+    idiomas: pt
+  mmbert:
+    hf_id: jhu-clsp/mmBERT-base
+    arquitetura: ModernBERT
+    idiomas: multilíngue
+  norberto:
+    hf_id: Itau-Unibanco/NorBERTo-base        # licença CC BY-NC-SA 4.0 (uso não comercial)
+    arquitetura: ModernBERT
+    idiomas: pt
+
+pooling: cls
+cabeca: linear                                # 6 saídas sigmoides, uma por sintoma
+treino:
+  entrada: 01_traducao                        # BDI-Sen em português
+  lr: 5.0e-5
+  warmup: 0.1                                 # fração dos passos com aquecimento linear do lr
+  weight_decay: 0.01
+  dropout: 0.1
+  epocas: 10                                  # plano do lr e teto; com limiares cv_oof, para na época de maior AUPRC macro fora da partição
+  batch: 64
+  max_tokens: 128
+  max_grad_norm: 1.0
+# Variantes de treino do encoder escolhido, comparadas só na validação (AUPRC
+# macro, média das sementes). Cada uma sobrescreve parâmetros de `treino`.
+# Introduzidas depois da primeira avaliação no teste (desvio registrado).
+variantes:
+  base: {}
+  pesos: {pos_weight: auto}                   # BCE com peso negativos/positivos por sintoma
+selecao_variante:
+  metrica: auprc_macro_validacao              # sensível ao desequilíbrio, sem limiar
+selecao_rotulos:                              # 2026-11-14: política de rótulos ausentes da C1 (treino_origem.py selecionar-rotulos)
+  metrica: auprc                              # macro, média das sementes, na validação; sem limiar, olha o topo do ranking
+  regua: negativo                             # régua sem máscara: cenário cego, como no artigo do BDI-Sen
+
+selecao:
+  metrica: auc_macro_validacao                # média das sementes; não depende de limiar (validação tem 6 a 18 positivos por sintoma)
+  limiares:                                   # F1 máximo por sintoma; usados só na anotação e nas métricas de F1
+    metodo: cv_oof                            # previsões fora da partição no treino (36 a 94 positivos por sintoma, contra 6 a 18 na validação); `validacao` = regra antiga
+    k: 5                                      # o modelo final continua treinado no treino inteiro

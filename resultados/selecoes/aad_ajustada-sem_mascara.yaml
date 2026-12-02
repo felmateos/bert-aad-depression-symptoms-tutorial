@@ -1,0 +1,14 @@
+# Gravado pelo motor. Não editar à mão.
+weight_clipping: 0.005
+lr_discriminador: 2.0e-06
+epocas: 3
+medias:
+  acc_D: 0.636
+  queda_auprc: 0.0017
+  auprc: 0.5588
+  auprc_dp: 0.0271
+  auc: 0.935
+candidatas: 14
+combinacoes: 18
+gravado_em: '2026-11-14T19:45:01'
+commit: aab6d9a

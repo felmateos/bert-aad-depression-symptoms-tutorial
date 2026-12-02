@@ -1,0 +1,18 @@
+# Gravado pelo motor. Não editar à mão.
+encoder: bertimbau
+metrica: auc_macro_validacao
+valores_validacao:
+  bertimbau:
+    f1_macro_media: 0.7457
+    f1_macro_dp: 0.0284
+    auc_macro_media: 0.9807
+  mmbert:
+    f1_macro_media: 0.7264
+    f1_macro_dp: 0.0557
+    auc_macro_media: 0.9511
+  norberto:
+    f1_macro_media: 0.6618
+    f1_macro_dp: 0.0107
+    auc_macro_media: 0.9294
+gravado_em: '2026-11-07T23:46:57'
+commit: 8bcfdc4

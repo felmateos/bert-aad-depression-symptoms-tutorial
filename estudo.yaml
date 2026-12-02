@@ -1,0 +1,62 @@
+# Manifesto do estudo. O motor genérico em src/ lê este arquivo para saber
+# quem é o estudo e quais etapas ele usa.
+id: EX01
+titulo: Transferência de sintomas entre idiomas e domínios
+modalidade: experimento
+status: planejamento        # planejamento | condução | relato | concluído
+criado: 2026-11-02
+preregistro_fixado_em: 2026-11-15   # anotacao.py e avaliacao.py recusam o teste antes desta data
+
+# Hipóteses pré-registradas. Métricas, testes e regras de decisão em
+# 1 - Planejamento/EX01 - Hipóteses e Análise.md.
+hipoteses:                  # categoria: desenho (fixada no desenho) | conducao (gerada por observação no treino, antes do teste)
+  - id: H1
+    categoria: desenho
+    texto: O AAD produz anotações de relevância para sintomas com mais sinal de depressão no SetembroBR do que o modelo de origem aplicado sem adaptação (C2 contra C1).
+  - id: H2a
+    categoria: desenho
+    texto: A arquitetura ModernBERT supera o BERT clássico, ambos só em português (NorBERTo contra BERTimbau).
+  - id: H2b
+    categoria: desenho
+    texto: A especialização no português supera o pré-treino multilíngue, ambos ModernBERT (NorBERTo contra mmBERT).
+  - id: H1-aj
+    categoria: conducao
+    texto: (2026-11-11) Produto de uma observação no conjunto de treino (D domina o alinhamento). O AAD com recorte de pesos, lr de D e épocas escolhidos por uma busca sem rótulos do alvo produz anotações com mais sinal de depressão do que o modelo sem adaptação (C2-aj contra C1).
+  - id: H1-rel
+    categoria: conducao
+    texto: (2026-11-09) Produto de uma observação no conjunto de treino. O AAD com o pool do alvo estratificado por relevância produz anotações com mais sinal de depressão do que o modelo sem adaptação (C2-rel contra C1).
+
+# Corpora brutos ficam em data/corpora/ da raiz (compartilhado()). O estudo só
+# grava derivados nas próprias etapas.
+corpora:
+  origem: BDI-Sen           # data/corpora/BDI-Sen, inglês, relevância por sintoma (não presença)
+  alvo: SetembroBR          # data/corpora/SetembroBR, português, rótulo por usuário (acesso a solicitar)
+  sanity: bert-AAD          # data/corpora/bert-AAD, reviews em inglês do Ryu e Lee
+
+condicoes:
+  - id: C1
+    texto: Só origem. Encoder ajustado no BDI-Sen traduzido e aplicado direto ao alvo.
+  - id: C2
+    texto: AAD (Ryu e Lee). Encoder alvo adaptado sem rótulos do alvo, com destilação na origem.
+  - id: C2-aj
+    texto: AAD fiel-pesos com recorte dos pesos de D, lr de D e épocas escolhidos pela grade do aad.yaml › ajuste, por regra sem rótulos do alvo (validação da origem e acurácia de D). Desde 2026-11-11.
+  - id: C2-rel
+    texto: AAD com o pool do alvo estratificado pela nota de relevância (frases bdi com nota >= 7, de controle com nota < 7). Desde 2026-11-09.
+  - id: C3
+    texto: Opcional. Pré-treino adaptativo de domínio (DAPT) no SetembroBR antes da C1.
+
+# Etapas que este estudo usa, na ordem. Cada uma corresponde a uma pasta em
+# data/ e, quando houver, a um notebook de mesmo número em notebooks/.
+etapas:
+  - 00_origem               # BDI-Sen filtrado para os 6 sintomas, com máscara de rótulos
+  - 01_traducao             # BDI-Sen em português (TranslateGemma 27B)
+  - 02_alvo                 # SetembroBR amostrado, normalizado, split por usuário
+  - 03_treino_origem        # C1: checkpoints e métricas por encoder e semente
+  - 04_adaptacao            # C2: checkpoints e logs do AAD
+  - 05_anotacao             # probabilidades por tweet e agregados por usuário
+  - 06_avaliacao            # avaliações A e B, reamostras do bootstrap, p-valores
+  - 90_sanity               # reprodução do Ryu e Lee nos reviews
+  - 99_relato               # tabelas e figuras finais
+
+relacionados:
+  - RS01                    # revisão que motivou o recorte em sintomas

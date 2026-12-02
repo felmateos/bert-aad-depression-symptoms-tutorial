@@ -1,0 +1,46 @@
+# C2: Adversarial Adaptation with Distillation (Ryu e Lee), fiel ao artigo.
+# versao: sufixo das pastas de saída (04_adaptacao/<encoder>-<versao>...). Histórico:
+# sem sufixo (até 2026-11-10): sem recorte em D, KD mascarada;
+# "fiel" (2026-11-11): recorte do gradiente de D por valor (leitura literal do texto), KD sem máscara;
+# "fiel-pesos" (2026-11-11): recorte dos pesos de D em ±0,01, como no código dos autores, KD sem máscara.
+# Ver o Registro de Decisões.
+versao: fiel-pesos
+
+encoder_origem: congelado                     # E_s não é atualizado
+classificador: congelado                      # C da C1
+discriminador:
+  entrada: cls                                # D vê E_s(x_s) contra E_t(x_t)
+  camadas: [768, 3072, 3072, 1]
+  ativacao: leaky_relu
+  saida: sigmoide
+  lr: 1.0e-5
+  acuracia: pred > 0.5                        # o repositório público usa argmax numa saída única e loga sempre 0,5
+  clip_grad_valor: null                       # leitura literal do artigo (4.3.1); com Adam não teve efeito (versão "fiel")
+encoder_alvo:
+  inicializacao: encoder_origem
+  lr: 1.0e-5
+  perda: gen + kd                             # L_T = L_gen(X_t) + L_KD(X_s)
+destilacao:
+  temperatura: 20
+  forma: sigmoide_por_sintoma                 # KD sobre [p, 1 - p] de cada sintoma, escalado por T²
+  mascara: nenhuma                            # artigo: KD sobre todas as saídas do professor (não usa rótulo). "origem" = só sintomas anotados (execuções antes de 2026-11-11)
+treino:
+  epocas: 3
+  batch: 64                                   # metade origem, metade alvo
+  max_grad_norm: 1.0
+  weight_clipping: 0.01                       # recorte dos PESOS de D em ±0,01, como no código dos autores (versão "fiel-pesos")
+ablacao_sem_kd: opcional                      # ADDA puro, para mostrar o colapso
+
+# C2-aj (2026-11-11, hipótese da condução H1-aj): busca sem rótulos do alvo, a partir da versão
+# fiel-pesos, pool original. Cada combinação roda até max(epocas) e é lida nas épocas da lista
+# (sem agenda de lr, a época e de uma execução longa é igual a uma execução de e épocas).
+ajuste:
+  grade:
+    weight_clipping: [0.01, 0.0075, 0.005]
+    lr_discriminador: [1.0e-5, 2.0e-6]
+    epocas: [3, 6, 10]
+  regra:                                      # média das 3 sementes, na época lida
+    queda_auprc_max: 0.05                     # AUPRC macro na validação da origem: época 0 menos época e
+    acc_D_min: 0.55                           # abaixo disso D não está aprendendo; o encoder fica sem sinal
+    escolha: menor acc_D                      # entre as que passam, a que mais perto de 0,5 chega (acima do mínimo)
+    empate: 0.01                              # acc_D a até 0,01 da menor: menor dp entre sementes da AUPRC final

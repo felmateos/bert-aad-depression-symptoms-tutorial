@@ -1,0 +1,27 @@
+#   pip install -r requirements.txt
+# torch fixado em 2.6.0 (wheel padrão do PyPI = CUDA 12.4): o driver do cluster só suporta até 12.4,
+# e sem a trava alguma dependência pode puxar um torch mais novo.
+
+# configuração e dados
+pandas>=2.0
+PyYAML>=6.0
+python-dotenv>=1.0
+numpy>=1.26
+
+# modelos
+torch==2.6.0
+vllm==0.8.5.post1          # tradução (src/traducao.py). Última série com CUDA 12.4 (torch 2.6):
+                           # o driver do cluster da UFSCar só suporta até 12.4; a 0.9.0 passou para 12.8.
+transformers==4.51.3      # versões novas mudam o formato do rope_scaling do Gemma 3 e quebram o vLLM 0.8.5
+huggingface_hub>=0.25
+accelerate
+
+# avaliação
+scikit-learn>=1.3
+scipy>=1.11
+
+# notebooks
+matplotlib
+wordcloud
+ipykernel
+nbformat

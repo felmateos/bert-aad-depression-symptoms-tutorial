@@ -1,0 +1,13 @@
+# Gravado pelo motor. Não editar à mão.
+encoder: bertimbau
+variante: base
+metrica: auprc_macro_validacao
+valores_validacao:
+  base:
+    auprc_macro_media: 0.8225
+    auprc_macro_dp: 0.019
+  pesos:
+    auprc_macro_media: 0.7497
+    auprc_macro_dp: 0.0097
+gravado_em: '2026-11-08T00:07:37'
+commit: 8bcfdc4

@@ -1,0 +1,23 @@
+# Etapa 01: BDI-Sen do inglês para o português, local e reprodutível.
+# Os dados não saem da máquina ou do cluster do grupo.
+# Execução: src/traducao.py (--piloto, depois --split all).
+
+modelo: google/translategemma-12b-it   # licença Gemma: aceitar no Hugging Face e pôr HF_TOKEN no .env
+revisao: null                          # null = commit atual do modelo, gravado nos .json da etapa; fixar aqui para reproduzir
+dtype: bfloat16                        # 12B em bf16 ocupa ~24 GB: cabe numa A6000 (48 GB) sem quantizar
+max_model_len: 2048                    # contexto de entrada do TranslateGemma
+gpu_memory_utilization: 0.90
+semente: 0
+origem: en
+destino: pt-BR                         # se o template recusar, cair para pt e registrar
+max_novos_tokens: 256
+prompt: chat template oficial do modelo   # renderizado pelo processor do HF, sem prompt próprio
+
+piloto:
+  n: 200
+  positivos_por_sintoma: 20            # garantem positivos de todos os sintomas na revisão manual
+  semente: 0
+
+qc:                                    # sinais automáticos de tradução suspeita
+  razao_min: 0.5                       # caracteres da tradução / caracteres da origem
+  razao_max: 2.5
